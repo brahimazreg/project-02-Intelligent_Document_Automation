@@ -1,0 +1,10 @@
+{
+    "supplier_name": "SAHAB OFFICE SUPPLIES",
+    "invoice_number": "INV-2026-001",
+    "invoice_date": "2026-11-15",
+    "customer_name": "Oman AI Research Center",
+    "subtotal": 41.0,
+    "vat_amount": 2.05,
+    "total_amount": 43.05,
+    "currency": "OMR"
+}

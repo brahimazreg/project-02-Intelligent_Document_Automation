@@ -1,0 +1,16 @@
+SAHAB OFFICE SUPPLIES
+Muscat, Oman
+
+INVOICE
+Invoice Number: INV-2026-001
+Invoice Date: 15 November 2026
+
+Customer: Oman Al Research Center
+
+Description Quantity Unit Price
+Office Paper 10 2.50 OMR
+Printer Ink 2 8.00 OMR
+
+Subtotal: 41.00 OMR
+VAT (5%): 2.05 OMR
+TOTAL: 43.05 OMR

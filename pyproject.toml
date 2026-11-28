@@ -1,0 +1,25 @@
+[project]
+name = "intelligent-document-automation"
+version = "0.1.0"
+description = "AI-powered document processing, information extraction, validation, and reporting."
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "pymupdf",
+    "pillow",
+    "pytesseract",
+    "python-docx",
+    "pydantic",
+    "pandas",
+    "openpyxl",
+    "streamlit",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
