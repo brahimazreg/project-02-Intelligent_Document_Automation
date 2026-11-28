@@ -123,3 +123,4 @@ I recommend preserving this checkpoint in your project notes:
 - Updated the outdated VAT assertion in test_txt_docx_processor.py.
 - Confirmed the DOCX-specific pipeline test passes.
 - Confirmed the complete suite passes: 41/41.
+

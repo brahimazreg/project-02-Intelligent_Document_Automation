@@ -1,0 +1,8 @@
+Supplier: Test Company
+Invoice Number: TEST-002
+Invoice Date: 2026-11-20
+Customer: Test Customer
+Subtotal: 100.00
+VAT (5%): 5.00
+TOTAL: 120.00
+Currency: OMR

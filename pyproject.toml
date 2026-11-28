@@ -12,6 +12,7 @@ dependencies = [
     "pandas",
     "openpyxl",
     "streamlit",
+    "fastapi>=0.165.0",
 ]
 
 [dependency-groups]
