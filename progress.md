@@ -1,126 +1,112 @@
 # Project 2 — Intelligent Document Automation
-## Progress Report — 27 November 2026
+## Progress Report — 28 November 2026
 
-### 1. Current project status
+### 1. Completed work
 
-The Streamlit application is functional. The main invoice-processing pipeline works, and the project has automated tests covering document extraction, OCR, validation, JSON export, and CLI functionality.
+**Invoice processing pipeline**
+- PDF, PNG, JPG, JPEG, TXT and DOCX support.
+- OCR integration using Tesseract.
+- English, French and Arabic OCR languages.
+- Invoice information extraction.
+- Pydantic invoice validation.
+- VAT validation at 5%.
+- Subtotal + VAT = total validation.
+- Streamlit interface with invoice upload, language selection and JSON download.
 
-We are currently improving the invoice validation rules.
+**FastAPI backend**
+- `GET /` health endpoint.
+- `POST /process-invoice` endpoint.
+- Supported file extension validation.
+- OCR language validation.
+- 10 MB upload size limit.
+- Empty file rejection (HTTP 400).
+- Oversized file rejection (HTTP 413).
+- Processing errors handled with HTTP 422.
+- Detailed server-side error logging.
+- Temporary-file cleanup.
 
-### 2. Completed work
+**Testing**
+- Full existing test suite: 41/41 tests passed.
+- Successful invoice processing tested.
+- Incorrect VAT and invoice totals tested.
+- Unsupported file format tested.
+- Empty upload tested.
+- Oversized upload tested.
+- Error logging and generic API error response tested.
 
-- Python 3.11 environment configured using `uv`.
-- Tesseract OCR 5.5.3 installed and configured.
-- OCR languages available: English, French, Arabic.
-- PDF processing implemented (digital PDFs and scanned PDFs).
-- Image processing implemented (PNG, JPG, JPEG).
-- TXT and DOCX processing implemented.
-- Document router implemented.
-- Invoice information extraction implemented using regular expressions.
-- Invoice schema implemented using Pydantic v2.
-- Invoice pipeline implemented.
-- JSON export implemented.
-- CLI implemented.
-- Streamlit interface implemented and tested.
-- Invoice schema validation includes:
-  - Required fields.
-  - Correct data types.
-  - Non-negative monetary amounts.
-  - Cross-field validation: subtotal + VAT = total amount (0.01 OMR tolerance).
-  - Standard VAT validation: VAT = 5% of subtotal (0.01 OMR tolerance).
+### 2. Deployment preparation
 
-### 3. Latest technical changes
+Target platform: Render.
 
-File modified:
-`src/extraction/invoice_schema.py`
+Planned architecture:
+- FastAPI backend service.
+- Streamlit frontend service.
+- Streamlit communicates with FastAPI through HTTP requests.
 
-The existing `validate_total()` model validator now checks:
+Existing deployment files:
+- `dockerfile`
+- `pyproject.toml`
+- `uv.lock`
+- `.dockerignore`
 
-1. VAT corresponds to 5% of the subtotal.
-2. Subtotal + VAT matches the total amount.
+Dockerfile already installs:
+- Tesseract OCR.
+- English language data.
+- French language data.
+- Arabic language data.
 
-Pydantic version: 2.14.4.
+### 3. Current unfinished work — IMPORTANT
 
-Decision: Keep `float` for monetary values for now. Do not migrate to `Decimal` yet.
+We started separating Streamlit from FastAPI so that they can be deployed as two independent Render services.
 
-### 4. Latest test results
+Previously, `app.py` called the invoice processing pipeline directly:
 
-Invoice schema tests:
+`process_invoice_document(...)`
 
-`python -m pytest tests/test_invoice_schema.py -v`
+We started changing it to send HTTP requests to FastAPI using the `requests` library.
 
-Result: **5 passed**.
+The following changes were discussed:
 
-Full test suite:
+- Add `import requests` to `app.py`.
+- Configure `API_URL` using Streamlit secrets, with local default `http://127.0.0.1:8000`.
+- Replace the direct processing call with `requests.post()` to `/process-invoice`.
+- Update the results display because FastAPI returns a JSON dictionary rather than a Pydantic object.
 
-`python -m pytest tests/ -v`
+**IMPORTANT: The frontend/backend integration is NOT yet verified.**
 
-Result: **40 passed, 1 failed**.
+### 4. Issue identified in `src/api/main.py`
 
-The failure is:
+The code pasted during the last session contained mistakes:
 
-`tests/test_invoice_pipeline.py::test_process_invoice_from_other_formats[data/raw/samples/sample_invoice.docx-Oman AI Research Center-453.05]`
+1. Streamlit configuration (`st.secrets`) was accidentally placed in the FastAPI file.
+2. `import requests` was also placed in the wrong file.
+3. The upload-reading loop had incorrect indentation.
+4. The file-writing statement was outside the first loop.
+5. Two upload-reading loops were present.
 
-### 5. Current problem — IMPORTANT CHECKPOINT
+The proposed corrections were given, but the user has NOT yet confirmed applying them.
 
-The new 5% VAT validation correctly detected an inconsistency in the existing DOCX sample invoice.
+### 5. First tasks for the next session
 
-File:
-`data/raw/samples/sample_invoice.docx`
+1. Correct the imports in `src/api/main.py`.
+2. Remove the `API_URL` and `requests` code from the FastAPI file.
+3. Correct the chunk-reading loop so every chunk is written to the temporary file.
+4. Run:
+   `python -m py_compile src/api/main.py`
+5. Verify the backend still works.
+6. Inspect and verify `app.py`.
+7. Update the Streamlit results section to handle JSON dictionaries.
+8. Test Streamlit-to-FastAPI communication locally.
+9. Finalize Docker configuration.
+10. Push to GitHub and deploy the FastAPI and Streamlit services separately on Render.
 
-Extracted document content:
+### 6. Working method
 
-- Subtotal: 410.00 OMR
-- VAT Amount: 43.05 OMR
-- Total Amount: 453.05 OMR
-
-These figures are inconsistent with the standard 5% VAT rule.
-
-Correct figures should be:
-
-- Subtotal: 410.00 OMR
-- VAT Amount: 20.50 OMR
-- Total Amount: 430.50 OMR
-
-The extraction command was run successfully:
-
-`python -c "from src.extraction.document_router import extract_text_from_document; print(extract_text_from_document('data/raw/samples/sample_invoice.docx'))"`
-
-### 6. EXACT POINT TO RESUME
-
-We stopped immediately before correcting the DOCX sample invoice.
-
-First task tomorrow:
-
-1. Open `data/raw/samples/sample_invoice.docx` in Microsoft Word.
-2. Change:
-   - `VAT Amount: 43.05 OMR` to `VAT Amount: 20.50 OMR`
-   - `Total Amount: 453.05 OMR` to `Total Amount: 430.50 OMR`
-   - `VAT | 43.05 OMR` to `VAT | 20.50 OMR`
-3. Save the document.
-4. Re-run the DOCX text extraction command to verify the changes.
-5. Update the expected total in `tests/test_invoice_pipeline.py` from `453.05` to `430.50` for the DOCX test case.
-6. Run the DOCX-specific test.
-7. Run the complete test suite and verify that all tests pass.
-
-Do not weaken or remove the VAT validation rule to make the test pass.
-
-### 7. Learning preferences and instructions for the next session
-
-- Teach me step by step.
-- Explain the purpose of each code change.
-- Make only one change at a time.
-- Ask me to run commands and share their output before proceeding.
+Continue step by step:
+- Explain each change.
+- Make one change at a time.
+- Ask the user to run commands and share output.
 - Do not rewrite working code unnecessarily.
-- I want to understand the implementation deeply enough to defend this project in my AI program in Oman.
-- Communicate in English only.
+- Verify locally before deployment.
 
-**Resume exactly at section 6: Correcting the DOCX sample invoice.**
-
-I recommend preserving this checkpoint in your project notes:
-- Corrected data/raw/samples/sample_invoice.docx.
-- Updated the DOCX expected total in test_invoice_pipeline.py.
-- Updated the outdated VAT assertion in test_txt_docx_processor.py.
-- Confirmed the DOCX-specific pipeline test passes.
-- Confirmed the complete suite passes: 41/41.
-
+**Current status:** Core application and API functionality are working and tested. Render deployment preparation and frontend/backend separation are in progress.

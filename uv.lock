@@ -206,7 +206,9 @@ dependencies = [
     { name = "pymupdf" },
     { name = "pytesseract" },
     { name = "python-docx" },
+    { name = "requests" },
     { name = "streamlit" },
+    { name = "uvicorn" },
 ]
 
 [package.dev-dependencies]
@@ -225,7 +227,9 @@ requires-dist = [
     { name = "pymupdf" },
     { name = "pytesseract" },
     { name = "python-docx" },
+    { name = "requests" },
     { name = "streamlit" },
+    { name = "uvicorn" },
 ]
 
 [package.metadata.requires-dev]

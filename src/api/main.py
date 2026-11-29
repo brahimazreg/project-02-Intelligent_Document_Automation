@@ -7,6 +7,8 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 
 from src.extraction.invoice_pipeline import process_invoice_document
 
+
+
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
@@ -60,22 +62,8 @@ async def process_invoice(
             suffix=extension,
         ) as temp_file:
             temp_path = Path(temp_file.name)
+
             total_size = 0
-            while chunk := await file.read(1024 * 1024):
-                total_size += len(chunk)
-
-                if total_size > MAX_FILE_SIZE:
-                    raise HTTPException(
-                        status_code=413,
-                        detail="File is too large. Maximum allowed size is 10 MB.",
-                    )
-
-            temp_file.write(chunk)
-            if total_size == 0:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Uploaded file is empty.",
-                )
 
             while chunk := await file.read(1024 * 1024):
                 total_size += len(chunk)
@@ -87,6 +75,14 @@ async def process_invoice(
                     )
 
                 temp_file.write(chunk)
+
+            if total_size == 0:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Uploaded file is empty.",
+                )
+
+
 
         invoice = process_invoice_document(
             temp_path,

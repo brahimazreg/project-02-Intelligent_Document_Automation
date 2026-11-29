@@ -9,6 +9,8 @@ dependencies = [
     "pytesseract",
     "python-docx",
     "pydantic",
+    "requests",
+    "uvicorn",
     "pandas",
     "openpyxl",
     "streamlit",

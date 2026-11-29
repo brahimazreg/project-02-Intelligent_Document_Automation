@@ -1,9 +1,12 @@
-import tempfile
-from pathlib import Path
+import json
+import os
 import streamlit as st
+import requests
 
-from src.extraction.invoice_pipeline import process_invoice_document
-
+API_URL = os.getenv(
+    "API_URL",
+    "http://127.0.0.1:8000",
+)
 
 # Configure the Streamlit page
 st.set_page_config(
@@ -65,38 +68,43 @@ st.header("Process Invoice")
 if uploaded_file is not None and file_size_mb <= 10:
 
     if st.button("Process Invoice", type="primary"):
-
         try:
-            # Preserve the uploaded file extension
-            file_extension = Path(uploaded_file.name).suffix.lower()
-
-            # Save upload temporarily for the existing pipeline
-            with tempfile.NamedTemporaryFile(
-                delete=False,
-                suffix=file_extension,
-            ) as temp_file:
-
-                temp_file.write(uploaded_file.getvalue())
-                temp_file_path = Path(temp_file.name)
-
-            # Process invoice using the existing pipeline
             with st.spinner("Processing invoice..."):
 
-                invoice = process_invoice_document(
-                    temp_file_path,
-                    language=language_code,
+                response = requests.post(
+                    f"{API_URL}/process-invoice",
+                    files={
+                        "file": (
+                            uploaded_file.name,
+                            uploaded_file.getvalue(),
+                            uploaded_file.type or "application/octet-stream",
+                        )
+                    },
+                    params={"language": language_code},
+                    timeout=120,
                 )
+
+                response.raise_for_status()
+
+                invoice = response.json()
 
             st.session_state["invoice"] = invoice
 
             st.success("Invoice processed and validated successfully!")
 
-        except Exception as error:
-            st.error(f"Invoice processing failed: {error}")
+        except requests.HTTPError:
+            try:
+                error_detail = response.json().get(
+                    "detail",
+                    "Invoice processing failed."
+                )
+            except ValueError:
+                error_detail = "The API returned an invalid response."
 
-        finally:
-            if "temp_file_path" in locals():
-                temp_file_path.unlink(missing_ok=True)
+            st.error(error_detail)
+
+        except requests.RequestException as error:
+            st.error(f"Could not connect to the API: {error}")
 
 
 # Invoice results section
@@ -106,18 +114,16 @@ if "invoice" in st.session_state:
 
     st.header("Extracted Invoice Information")
 
-    # Display validated invoice fields
-    st.json(invoice.model_dump(mode="json"))
+    # Display extracted invoice fields
+    st.json(invoice)
 
     # Generate formatted JSON for download
-    json_data = invoice.model_dump_json(indent=4)
+    json_data = json.dumps(invoice, indent=4, ensure_ascii=False)
 
     st.download_button(
         label="Download Invoice JSON",
         data=json_data,
-        file_name=f"invoice_{invoice.invoice_number}.json",
+        file_name=f"invoice_{invoice.get('invoice_number', 'unknown')}.json",
         mime="application/json",
         type="primary",
     )
-
-
